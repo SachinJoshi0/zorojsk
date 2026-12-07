@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ZOROJSK — Kinetic UI Lab &amp; Component Vault</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+  <!-- Ambient Background Mesh & Scanlines -->
+  <div class="bg-orb orb-1" aria-hidden="true"></div>
+  <div class="bg-orb orb-2" aria-hidden="true"></div>
+  <div class="bg-grid-overlay" aria-hidden="true"></div>
+
+  <!-- Minimal Top Telemetry Bar -->
+  <header class="hud-bar">
+    <div class="hud-left" onclick="navigateTo('home')">
+      <span class="hud-logo-pulse"></span>
+      <span class="hud-brand">ZOROJSK</span>
+      <span class="hud-chip">SANDBOX ENGINE</span>
+    </div>
+
+    <div class="hud-center">
+      <button class="cmd-trigger" onclick="focusGlobalSearch()">
+        <span>Search 10+ live elements...</span>
+        <kbd>/</kbd>
+      </button>
+    </div>
+
+    <div class="hud-right">
+      <span class="hud-stat" id="hudLiveCount">10 LIVE</span>
+      <button id="themeToggle" class="theme-pill" aria-label="Switch Theme">
+        <span class="theme-dot"></span>
+        <span id="themeText">ORANGE DARK</span>
+      </button>
+    </div>
+  </header>
+
+  <main id="appMain">
+    <!-- ==================== VIEW 1: KINETIC LAB (HOME) ==================== -->
+    <section id="view-home" class="view active">
+      <!-- Interactive Kinetic Hero Stage -->
+      <div class="kinetic-hero">
+        <div class="hero-copy">
+          <div class="eyebrow">
+            <span class="pulse-dot"></span>
+            PURE HTML &bull; CSS &bull; VANILLA JS
+          </div>
+          <h1 class="glitch-title" data-text="UI Elements That Move.">
+            UI Elements <span class="accent-gradient">That Move.</span>
+          </h1>
+          <p class="hero-desc">
+            No dead screenshots. Every component in ZOROJSK runs live in an isolated sandbox—hover, click, resize to mobile, and copy raw production code in one click.
+          </p>
+          <div class="hero-cta-cluster">
+            <button class="btn-kinetic" onclick="navigateTo('elements')">
+              <span>Launch Component Vault</span>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+            </button>
+            <button class="btn-outline" onclick="navigateTo('tutorials')">
+              <span>Watch YouTube Builds</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Live Interactive Playground Widget in Hero -->
+        <div class="hero-playground tilt-card">
+          <div class="playground-header">
+            <div class="traffic-dots">
+              <span></span><span></span><span></span>
+            </div>
+            <span class="mono-xs">LIVE_SANDBOX_PREVIEW.HTML</span>
+            <button class="mini-pill" onclick="cycleHeroDemo()">Next Demo &#8635;</button>
+          </div>
+          <div class="playground-stage" id="heroPlaygroundStage">
+            <iframe id="heroDemoIframe" sandbox="allow-scripts" title="Hero Interactive Demo"></iframe>
+          </div>
+          <div class="playground-footer">
+            <span id="heroDemoName" class="mono-xs">01 // Magnetic Cyber Button</span>
+            <button class="mini-pill accent" onclick="copyHeroDemo()">Copy Snippet</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Dual-Track Infinite Kinetic Marquee -->
+      <div class="marquee-wrap" aria-hidden="true">
+        <div class="marquee-track">
+          <span>BUTTONS</span> &bull; <span>GLASSMORPHISM</span> &bull; <span>3D TILT CARDS</span> &bull; <span>PURE CSS LOADERS</span> &bull; <span>CYBER TOGGLES</span> &bull; <span>KINETIC TEXT</span> &bull; <span>MAGNETIC HOVERS</span> &bull; <span>SANDBOXED JS</span> &bull;
+          <span>BUTTONS</span> &bull; <span>GLASSMORPHISM</span> &bull; <span>3D TILT CARDS</span> &bull; <span>PURE CSS LOADERS</span> &bull; <span>CYBER TOGGLES</span> &bull; <span>KINETIC TEXT</span> &bull; <span>MAGNETIC HOVERS</span> &bull; <span>SANDBOXED JS</span> &bull;
+        </div>
+      </div>
+
+      <!-- Interactive Category Matrix -->
+      <div class="wrap section-gap">
+        <div class="block-head">
+          <div>
+            <span class="mono-xs accent-txt">// ARCHITECTURE</span>
+            <h2>Browse by Category</h2>
+          </div>
+          <button class="link-btn" onclick="navigateTo('elements')">Explore All &rarr;</button>
+        </div>
+        <div id="homeCategoriesGrid" class="bento-cats"></div>
+      </div>
+
+      <!-- Featured Live Elements -->
+      <div class="wrap section-gap" id="featuredSection">
+        <div class="block-head">
+          <div>
+            <span class="mono-xs accent-txt">// HAND-PICKED</span>
+            <h2>Featured Interactive Elements</h2>
+          </div>
+          <button class="link-btn" onclick="navigateTo('elements')">Full Vault &rarr;</button>
+        </div>
+        <div id="featuredGrid" class="vault-grid"></div>
+      </div>
+
+      <!-- YouTube Builds Strip -->
+      <div class="wrap section-gap">
+        <div class="block-head">
+          <div>
+            <span class="mono-xs accent-txt">// VIDEO BREAKDOWNS</span>
+            <h2>Learn How Each Element Works</h2>
+          </div>
+          <button class="link-btn" onclick="navigateTo('tutorials')">All Videos &rarr;</button>
+        </div>
+        <div id="homeTutorialsGrid" class="tut-bento"></div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 2: COMPONENT VAULT ==================== -->
+    <section id="view-elements" class="view">
+      <div class="wrap section-gap">
+        <div class="vault-header">
+          <div>
+            <span class="mono-xs accent-txt">// COMPONENT VAULT</span>
+            <h1>All Live Elements</h1>
+          </div>
+          <span id="elementsCount" class="hud-stat">0 ELEMENTS</span>
+        </div>
+
+        <div class="control-deck">
+          <input
+            type="text"
+            id="librarySearchInput"
+            placeholder="Type to filter by name, CSS property, or #tag..."
+            oninput="applyLibraryFilters()"
+          />
+          <select id="categoryFilter" onchange="applyLibraryFilters()">
+            <option value="all">All Categories</option>
+          </select>
+          <select id="sortFilter" onchange="applyLibraryFilters()">
+            <option value="latest">Sort: Latest</option>
+            <option value="popular">Sort: Most Viewed</option>
+            <option value="az">Sort: A &rarr; Z</option>
+          </select>
+        </div>
+
+        <div id="categoryChips" class="pill-rail"></div>
+        <div id="libraryGrid" class="vault-grid"></div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 3: SANDBOX INSPECTOR ==================== -->
+    <section id="view-detail" class="view">
+      <div class="wrap section-gap">
+        <button class="btn-outline back-pill" onclick="navigateTo('elements')">&larr; Return to Vault</button>
+        <div id="detailContainer"></div>
+
+        <div class="section-gap" id="relatedSection">
+          <div class="block-head">
+            <div>
+              <span class="mono-xs accent-txt">// RELATED</span>
+              <h2>More Like This</h2>
+            </div>
+          </div>
+          <div id="relatedGrid" class="vault-grid"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 4: YOUTUBE BUILDS ==================== -->
+    <section id="view-tutorials" class="view">
+      <div class="wrap section-gap">
+        <div class="vault-header">
+          <div>
+            <span class="mono-xs accent-txt">// TUTORIALS</span>
+            <h1>YouTube Code Breakdowns</h1>
+          </div>
+        </div>
+        <div id="allTutorialsGrid" class="tut-bento"></div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 5: SYSTEM INFO ==================== -->
+    <section id="view-about" class="view">
+      <div class="wrap section-gap info-bento">
+        <div class="glass-panel">
+          <span class="mono-xs accent-txt">// MANIFESTO</span>
+          <h1 style="margin: 0.5rem 0 0.85rem;">Built for Developers Who Hate Bloat.</h1>
+          <p class="muted">
+            ZOROJSK is a kinetic UI lab and YouTube channel dedicated to pure HTML, CSS, and vanilla JavaScript components. Zero npm installs, zero framework lock-in.
+          </p>
+          <p class="muted" style="margin-top: 0.75rem;">
+            Every component runs inside an isolated iframe sandbox so you can test real animations, hover states, and mobile viewports before copying a single line.
+          </p>
+        </div>
+
+        <div class="glass-panel">
+          <span class="mono-xs accent-txt">// CONNECT</span>
+          <h2 style="margin: 0.5rem 0 0.85rem;">Channels &amp; Source</h2>
+          <p class="muted" style="margin-bottom: 1.25rem;">
+            Watch step-by-step build tutorials on YouTube or send component requests.
+          </p>
+          <div class="hero-cta-cluster">
+            <a href="https://youtube.com" target="_blank" rel="noopener" class="btn-kinetic">YouTube Channel</a>
+            <a href="https://github.com" target="_blank" rel="noopener" class="btn-outline">GitHub</a>
+            <a href="mailto:contact@zorojsk.com" class="btn-outline">contact@zorojsk.com</a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Floating Spatial Command Dock -->
+  <nav class="floating-dock" aria-label="Primary Navigation">
+    <button class="dock-item active" data-nav="home" onclick="navigateTo('home')">
+      <span class="dock-icon">&#9670;</span>
+      <span class="dock-label">Lab</span>
+    </button>
+    <button class="dock-item" data-nav="elements" onclick="navigateTo('elements')">
+      <span class="dock-icon">&#9881;</span>
+      <span class="dock-label">Vault</span>
+    </button>
+    <button class="dock-item" data-nav="tutorials" onclick="navigateTo('tutorials')">
+      <span class="dock-icon">&#9654;</span>
+      <span class="dock-label">Builds</span>
+    </button>
+    <button class="dock-item" data-nav="about" onclick="navigateTo('about')">
+      <span class="dock-icon">&#9432;</span>
+      <span class="dock-label">Info</span>
+    </button>
+  </nav>
+
+  <div id="toast" class="toast">COPIED TO CLIPBOARD</div>
+
+  <script src="config.js"></script>
+  <script src="script.js"></script>
+</body>
+</html>
