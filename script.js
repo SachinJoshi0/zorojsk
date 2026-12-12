@@ -430,19 +430,27 @@ function handleHashRoute() {
 function buildSandboxSrcDoc(html, css, js, isCardThumbnail = false) {
   const rawHtml = (html || "").trim();
   const isFullDoc = /^<!doctype/i.test(rawHtml) || /^<html[\s>]/i.test(rawHtml);
-  const sectionMatches = rawHtml.match(/<(header|nav|main|section|footer)\b/gi) || [];
-  const isFullPage = isFullDoc || sectionMatches.length >= 2;
 
-  // Scale down only true multi-section webpages inside small vault grid cards
+  // Only treat as a full webpage if it has navigation/footer structure or substantial multi-section markup
+  const hasPageStructure = /<(nav|footer)\b/i.test(rawHtml) && /<(section|main|header)\b/i.test(rawHtml);
+  const isFullPage = (isFullDoc && rawHtml.length > 1400) || hasPageStructure;
+
   const thumbScaleCSS =
     isCardThumbnail && isFullPage
       ? `html { width: 1280px; height: 800px; transform: scale(0.26); transform-origin: top left; overflow: hidden; }`
       : "";
 
+  // Prevent small components from turning the card stage solid white when they include demo body styles
+  const componentBodyOverride =
+    isCardThumbnail && !isFullPage
+      ? `body { background: transparent !important; display: grid !important; place-items: center !important; min-height: 100vh !important; margin: 0 !important; padding: 16px !important; overflow: hidden !important; }`
+      : "";
+
   if (isFullDoc) {
     let doc = rawHtml;
-    if (css || thumbScaleCSS) {
-      const styleTag = `<style>${css || ""}\n${thumbScaleCSS}</style>`;
+    const extraCSS = `${css || ""}\n${thumbScaleCSS}\n${componentBodyOverride}`.trim();
+    if (extraCSS) {
+      const styleTag = `<style>${extraCSS}</style>`;
       doc = /<\/head>/i.test(doc) ? doc.replace(/<\/head>/i, `${styleTag}</head>`) : styleTag + doc;
     }
     if (js) {
@@ -466,6 +474,7 @@ function buildSandboxSrcDoc(html, css, js, isCardThumbnail = false) {
     body { ${baseBodyCSS} }
     ${css || ""}
     ${thumbScaleCSS}
+    ${componentBodyOverride}
   </style>
 </head>
 <body>
