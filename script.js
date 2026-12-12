@@ -440,11 +440,21 @@ function buildSandboxSrcDoc(html, css, js, isCardThumbnail = false) {
       ? `html { width: 1280px; height: 800px; transform: scale(0.26); transform-origin: top left; overflow: hidden; }`
       : "";
 
-  // Prevent small components from turning the card stage solid white when they include demo body styles
-  const componentBodyOverride =
-    isCardThumbnail && !isFullPage
-      ? `body { background: transparent !important; display: grid !important; place-items: center !important; min-height: 100vh !important; margin: 0 !important; padding: 16px !important; overflow: hidden !important; }`
-      : "";
+  // Keep single components centered on a transparent stage so Flip Stage BG controls the background
+  // Gently fit taller card components inside small grid thumbnails without clipping
+  const isLargerCard = !isFullPage && (/card|glass|modal|box|panel/i.test(rawHtml) || /height\s*:\s*(2[5-9]\d|[3-9]\d\d)px/i.test(css || ""));
+  const componentBodyOverride = !isFullPage
+    ? `body {
+        background: transparent !important;
+        display: grid !important;
+        place-items: center !important;
+        min-height: 100vh !important;
+        margin: 0 !important;
+        padding: 16px !important;
+        overflow: hidden !important;
+        ${isCardThumbnail && isLargerCard ? "zoom: 0.72;" : ""}
+      }`
+    : "";
 
   if (isFullDoc) {
     let doc = rawHtml;
