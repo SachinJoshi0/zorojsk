@@ -213,6 +213,7 @@ input:checked + .slider::before {
   background: linear-gradient(90deg, #319BD8, #FF9B45, #79C8F5, #319BD8);
   background-size: 250% auto;
   -webkit-background-clip: text;
+  background-clip: text;
   -webkit-text-fill-color: transparent;
   animation: textSweep 3.5s linear infinite;
 }
@@ -426,8 +427,39 @@ function handleHashRoute() {
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
-// ==================== SANDBOXED LIVE PREVIEW ====================
-function buildSandboxSrcDoc(html, css, js) {
+// ==================== ISOLATED IFRAME SANDBOX ====================
+function buildSandboxSrcDoc(html, css, js, isCardThumbnail = false) {
+  const rawHtml = (html || "").trim();
+  const isFullDoc = /^<!doctype/i.test(rawHtml) || /^<html[\s>]/i.test(rawHtml);
+  const isFullPage =
+    isFullDoc ||
+    /<(header|nav|main|section|footer)\b/i.test(rawHtml) ||
+    /min-height\s*:\s*100vh/i.test(css || "");
+
+  // Scale down full webpages inside small vault grid cards so the whole layout is visible
+  const thumbScaleCSS =
+    isCardThumbnail && isFullPage
+      ? `html { width: 1280px; height: 800px; transform: scale(0.26); transform-origin: top left; overflow: hidden; }`
+      : "";
+
+  if (isFullDoc) {
+    // Inject custom CSS/JS cleanly into a pasted full HTML document
+    let doc = rawHtml;
+    if (css || thumbScaleCSS) {
+      const styleTag = `<style>${css || ""}\n${thumbScaleCSS}</style>`;
+      doc = /<\/head>/i.test(doc) ? doc.replace(/<\/head>/i, `${styleTag}</head>`) : styleTag + doc;
+    }
+    if (js) {
+      const scriptTag = `<script>try{${js}}catch(e){console.error(e);}<\/script>`;
+      doc = /<\/body>/i.test(doc) ? doc.replace(/<\/body>/i, `${scriptTag}</body>`) : doc + scriptTag;
+    }
+    return doc;
+  }
+
+  const baseBodyCSS = isFullPage
+    ? `margin: 0; padding: 0; min-height: 100vh; width: 100%; overflow-x: hidden; overflow-y: ${isCardThumbnail ? "hidden" : "auto"};`
+    : `margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 16px; background: transparent; font-family: system-ui, -apple-system, sans-serif; overflow: hidden;`;
+
   return `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -435,21 +467,13 @@ function buildSandboxSrcDoc(html, css, js) {
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <style>
     * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      min-height: 100vh;
-      display: grid;
-      place-items: center;
-      padding: 16px;
-      background: transparent;
-      font-family: system-ui, -apple-system, sans-serif;
-      overflow: hidden;
-    }
+    body { ${baseBodyCSS} }
     ${css || ""}
+    ${thumbScaleCSS}
   </style>
 </head>
 <body>
-  ${html || ""}
+  ${rawHtml}
   <script>
     try { ${js || ""} } catch (e) { console.error(e); }
   <\/script>
@@ -465,7 +489,7 @@ const iframeObserver = new IntersectionObserver(
         const elId = iframe.getAttribute("data-element-id");
         const el = allElements.find((item) => String(item.id) === String(elId));
         if (el && !iframe.srcdoc) {
-          iframe.srcdoc = buildSandboxSrcDoc(el.html_code, el.css_code, el.js_code);
+          iframe.srcdoc = buildSandboxSrcDoc(el.html_code, el.css_code, el.js_code, true);
         }
         iframeObserver.unobserve(iframe);
       }
@@ -557,11 +581,6 @@ function renderHome() {
 
   const featured = allElements.filter((e) => e.is_featured).slice(0, 6);
   renderElementGrid(document.getElementById("featuredGrid"), featured.length ? featured : allElements.slice(0, 6));
-
-  const homeTutGrid = document.getElementById("homeTutorialsGrid");
-  homeTutGrid.innerHTML = allTutorials.length
-    ? allTutorials.slice(0, 2).map(createTutorialCardHTML).join("")
-    : `<div class="glass-panel">YouTube builds coming soon.</div>`;
 }
 
 function filterByCategoryFromHome(slug) {
@@ -675,10 +694,14 @@ function openElementDetail(slug) {
     </div>
 
     ${
-      embedUrl
-        ? `<div class="glass-panel"><span class="mono-xs accent-txt">// TUTORIAL</span><div class="video-box"><iframe src="${escapeHTML(
-            embedUrl
-          )}" allowfullscreen loading="lazy"></iframe></div></div>`
+      el.tutorial_url
+        ? `<div class="glass-panel">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.5rem;">
+              <span class="mono-xs accent-txt">// VIDEO BREAKDOWN</span>
+              <a href="${escapeHTML(el.tutorial_url)}" target="_blank" rel="noopener" class="mini-pill accent">Open on YouTube &#8599;</a>
+            </div>
+            ${embedUrl ? `<div class="video-box"><iframe src="${escapeHTML(embedUrl)}" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen loading="lazy"></iframe></div>` : ""}
+          </div>`
         : ""
     }
   `;
@@ -733,6 +756,7 @@ async function copyElementCode(el, part) {
   }
 }
 
+// ==================== TUTORIALS ====================
 function getYouTubeEmbedUrl(url) {
   if (!url) return "";
   const match = url.match(/(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/|live\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/);
@@ -740,7 +764,6 @@ function getYouTubeEmbedUrl(url) {
 }
 
 function renderTutorials() {
-  // Combine explicit tutorials table rows + any published elements that have a tutorial_url
   const elementLinkedTutorials = allElements
     .filter((el) => el.tutorial_url && el.tutorial_url.trim())
     .map((el) => ({
@@ -792,8 +815,7 @@ function createTutorialCardHTML(tut) {
   `;
 }
 
-
-
+// ==================== UTILITIES ====================
 function escapeHTML(str) {
   if (!str) return "";
   return String(str)
