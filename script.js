@@ -427,23 +427,19 @@ function handleHashRoute() {
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
-// ==================== ISOLATED IFRAME SANDBOX ====================
 function buildSandboxSrcDoc(html, css, js, isCardThumbnail = false) {
   const rawHtml = (html || "").trim();
   const isFullDoc = /^<!doctype/i.test(rawHtml) || /^<html[\s>]/i.test(rawHtml);
-  const isFullPage =
-    isFullDoc ||
-    /<(header|nav|main|section|footer)\b/i.test(rawHtml) ||
-    /min-height\s*:\s*100vh/i.test(css || "");
+  const sectionMatches = rawHtml.match(/<(header|nav|main|section|footer)\b/gi) || [];
+  const isFullPage = isFullDoc || sectionMatches.length >= 2;
 
-  // Scale down full webpages inside small vault grid cards so the whole layout is visible
+  // Scale down only true multi-section webpages inside small vault grid cards
   const thumbScaleCSS =
     isCardThumbnail && isFullPage
       ? `html { width: 1280px; height: 800px; transform: scale(0.26); transform-origin: top left; overflow: hidden; }`
       : "";
 
   if (isFullDoc) {
-    // Inject custom CSS/JS cleanly into a pasted full HTML document
     let doc = rawHtml;
     if (css || thumbScaleCSS) {
       const styleTag = `<style>${css || ""}\n${thumbScaleCSS}</style>`;
